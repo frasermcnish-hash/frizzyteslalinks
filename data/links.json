@@ -49,6 +49,32 @@
    ]
   },
   {
+   "id": "tesla-contact",
+   "title": "Talk to Tesla",
+   "blurb": "Chat with a Tesla Advisor or reach UK customer support.",
+   "layout": "rows",
+   "links": [
+    {
+     "id": "tesla-com-en-gb-modely-design-chat",
+     "code": "CHAT",
+     "title": "Chat with a Tesla Advisor",
+     "desc": "Opens Tesla's Model Y page: tap the chat icon, bottom right",
+     "url": "https://www.tesla.com/en_gb/modely/design#overview",
+     "host": "tesla",
+     "added": "2026-11-09"
+    },
+    {
+     "id": "tesla-com-en-gb-contact",
+     "code": "HELP",
+     "title": "Tesla UK contact & support",
+     "desc": "Already ordered? Sign in to ask about your order, or email UK support",
+     "url": "https://www.tesla.com/en_gb/contact",
+     "host": "tesla",
+     "added": "2026-11-09"
+    }
+   ]
+  },
+  {
    "id": "ships",
    "title": "Ships & shipping",
    "blurb": "Follow the car carriers from port to Southampton.",

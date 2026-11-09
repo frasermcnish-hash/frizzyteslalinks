@@ -50,7 +50,25 @@ function addYatst(data) {
   return data;
 }
 
+const TESLA_CONTACT = {
+  id: 'tesla-contact', title: 'Talk to Tesla', blurb: 'Chat with a Tesla Advisor or reach UK customer support.', layout: 'rows',
+  links: [
+    { id: 'tesla-com-en-gb-modely-design-chat', code: 'CHAT', title: 'Chat with a Tesla Advisor', desc: "Opens Tesla's Model Y page: tap the chat icon, bottom right", url: 'https://www.tesla.com/en_gb/modely/design#overview', host: 'tesla', added: '2026-11-09' },
+    { id: 'tesla-com-en-gb-contact', code: 'HELP', title: 'Tesla UK contact & support', desc: 'Already ordered? Sign in to ask about your order, or email UK support', url: 'https://www.tesla.com/en_gb/contact', host: 'tesla', added: '2026-11-09' },
+  ],
+};
+function addTeslaContact(data) {
+  if (data.sections.some(s => s.id === 'tesla-contact')) return data;
+  const urls = new Set(data.sections.flatMap(s => s.links.map(l => l.url.replace(/\/$/, ''))));
+  const section = Object.assign({}, TESLA_CONTACT, { links: TESLA_CONTACT.links.filter(l => !urls.has(l.url.replace(/\/$/, ''))).map(l => Object.assign({}, l)) });
+  if (!section.links.length) return data;
+  const at = data.sections.findIndex(s => s.id === 'track');
+  data.sections.splice(at >= 0 ? at + 1 : 0, 0, section);
+  return data;
+}
+
 module.exports = [
   { id: '2026-10-12-resources', apply: addResources },
   { id: '2026-10-25-yatst', apply: addYatst },
+  { id: '2026-11-09-tesla-contact', apply: addTeslaContact },
 ];
