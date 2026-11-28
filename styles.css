@@ -357,3 +357,25 @@ header > .eyebrow, header > h1 { padding-right: 58px; }
 .new-star { display: inline-flex; align-items: center; gap: 3px; vertical-align: 2px; padding: 1px 7px 1px 4px; border-radius: 999px; border: 1px solid var(--gold); background: var(--gold-soft); color: var(--gold); font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; line-height: 1.5; white-space: nowrap; }
 .new-star svg { width: 12px; height: 12px; fill: var(--gold); flex: none; }
 .fsec-title .new-star { vertical-align: 4px; margin-left: 4px; }
+
+/* Ratings and report strip under each link */
+.lmeta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+ul.links .lmeta { padding: 0 14px 10px 78px; margin-top: -6px; }
+.fun li { display: grid; grid-template-rows: 1fr auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.fun li:hover { border-color: var(--harbour); }
+.fun li > a { border: 0; background: transparent; }
+.fun .lmeta { padding: 0 13px 10px; }
+.stars { display: inline-flex; gap: 1px; }
+.lmeta button.star { background: none; border: 0; padding: 3px 1px; line-height: 0; color: var(--line); border-radius: 4px; }
+.lmeta button.star svg { width: 17px; height: 17px; fill: currentColor; }
+.lmeta button.star.on { color: var(--gold); }
+.lmeta.rated button.star.on { color: var(--beam); }
+.lmeta button.star:hover, .stars:hover button.star { color: var(--gold); }
+.stars button.star:hover ~ button.star { color: var(--line); }
+.lmeta button.star:focus-visible, .lmeta button.report:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lmeta .rating-txt { flex: 1; min-width: 0; }
+.lmeta button.report { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 3px 4px; color: var(--muted); font: inherit; font-weight: 500; }
+.lmeta button.report svg { width: 13px; height: 13px; }
+.lmeta button.report:hover { color: var(--accent); }
+@media (max-width: 460px) { ul.links .lmeta { padding-left: 14px; } }
+#feedback { scroll-margin-top: 150px; }

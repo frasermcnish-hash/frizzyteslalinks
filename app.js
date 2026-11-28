@@ -23,13 +23,25 @@
     return '<li><a data-id="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener">' +
       '<span class="code">' + esc(l.code) + '</span>' +
       '<span class="txt"><strong>' + esc(l.title) + (isNew(l) ? ' ' + NEW_STAR : '') + '</strong>' + (l.desc ? '<span>' + esc(l.desc) + '</span>' : '') + '</span>' +
-      '<span class="host"><span class="host-name">' + esc(l.host) + ' </span><span class="hits"></span><span class="arrow">↗</span></span></a></li>';
+      '<span class="host"><span class="host-name">' + esc(l.host) + ' </span><span class="hits"></span><span class="arrow">↗</span></span></a>' + metaHTML(l) + '</li>';
   }
   function cardHTML(l) {
     return '<li><a data-id="' + esc(l.id) + '" href="' + esc(l.url) + '" target="_blank" rel="noopener">' +
       '<strong>' + esc(l.title) + (isNew(l) ? ' ' + NEW_STAR : '') + '</strong>' + (l.desc ? '<span>' + esc(l.desc) + '</span>' : '') +
       (l.tag ? '<em class="tag' + (l.highlight ? ' ev' : '') + '">' + esc(l.tag) + '</em>' : '') +
-      '<span class="hits"></span></a></li>';
+      '<span class="hits"></span></a>' + metaHTML(l) + '</li>';
+  }
+
+  // Star rating and report button under each link. Buttons sit outside the link itself.
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>';
+  const FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function metaHTML(l) {
+    let stars = '';
+    for (let i = 1; i <= 5; i++) stars += '<button type="button" class="star" data-stars="' + i + '" aria-label="Rate ' + i + ' star' + (i > 1 ? 's' : '') + '">' + STAR + '</button>';
+    return '<div class="lmeta" data-for="' + esc(l.id) + '">' +
+      '<span class="stars" role="group" aria-label="Rate ' + esc(l.title) + '">' + stars + '</span>' +
+      '<span class="rating-txt"></span>' +
+      '<button type="button" class="report" data-report="' + esc(l.id) + '">' + FLAG + 'Report</button></div>';
   }
 
   // Small icons shown before some section headings.
@@ -111,6 +123,7 @@
     list.querySelectorAll('section').forEach(makeFoldable);
     filter();
     paintCounts();
+    paintRatings();
     if (location.hash && !render.scrolled) {
       const el = document.getElementById(location.hash.slice(1));
       if (el) { setOpen(el, true, false); el.scrollIntoView(); render.scrolled = true; }
@@ -199,7 +212,8 @@
       let shown = 0;
       s.querySelectorAll('li').forEach(li => {
         const a = li.querySelector('a');
-        const match = !term || li.textContent.toLowerCase().includes(term) || (a && a.href.toLowerCase().includes(term));
+        const text = (li.querySelector('.lmeta') && a ? a.textContent : li.textContent).toLowerCase();
+        const match = !term || text.includes(term) || (a && a.href.toLowerCase().includes(term));
         li.hidden = !match; if (match) shown++;
       });
       s.hidden = shown === 0;
@@ -257,6 +271,77 @@
     try { sent = navigator.sendBeacon && navigator.sendBeacon('/api/clicks', new Blob([body], { type: 'application/json' })); } catch (err) {}
     if (!sent) fetch('/api/clicks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
     if (live) { counts[id] = (counts[id] || 0) + 1; paintCounts(); }
+  });
+
+  // ---------- Ratings ----------
+  const MINE_KEY = 'ftl-my-ratings-v1';
+  let ratings = {}, ratingsLive = false;
+  const mine = (() => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) || {}; } catch (e) { return {}; } })();
+  const device = (() => {
+    try {
+      let d = localStorage.getItem('ftl-device');
+      if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ftl-device', d); }
+      return d;
+    } catch (e) { return ''; }
+  })();
+  function paintRatings() {
+    document.querySelectorAll('.lmeta').forEach(m => {
+      const id = m.dataset.for, r = ratings[id], my = mine[id] || 0;
+      const shown = my || (r ? Math.round(r.avg) : 0);
+      m.classList.toggle('rated', Boolean(my));
+      m.querySelectorAll('.star').forEach(b => {
+        const n = +b.dataset.stars;
+        b.classList.toggle('on', n <= shown);
+        b.setAttribute('aria-pressed', String(n === my));
+      });
+      const txt = m.querySelector('.rating-txt');
+      txt.textContent = r ? r.avg.toFixed(1) + ' (' + r.n + ')' + (my ? ' · you gave ' + my : '') : (my ? 'You gave ' + my : 'Tap to rate');
+    });
+  }
+  fetch('/api/ratings').then(r => r.json()).then(d => {
+    if (!d.configured) return;
+    ratingsLive = true; ratings = d.ratings || {};
+    paintRatings();
+  }).catch(() => {});
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('.lmeta .star');
+    if (!b) return;
+    const m = b.closest('.lmeta'), id = m.dataset.for, stars = +b.dataset.stars;
+    const before = mine[id];
+    mine[id] = stars;
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(mine)); } catch (ex) {}
+    paintRatings();
+    try {
+      const r = await fetch('/api/ratings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, stars, device }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Your rating could not be saved.');
+      ratings[id] = d.rating;
+      m.querySelector('.rating-txt').dataset.flash = '1';
+    } catch (ex) {
+      if (before) mine[id] = before; else delete mine[id];
+      try { localStorage.setItem(MINE_KEY, JSON.stringify(mine)); } catch (ex2) {}
+      paintRatings();
+      m.querySelector('.rating-txt').textContent = ex.message;
+      return;
+    }
+    paintRatings();
+  });
+
+  // Report: opens the feedback form, filled in for this link.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-report]');
+    if (!b) return;
+    const l = linkIndex[b.dataset.report];
+    const sec = $('feedback');
+    if (!l || !sec || !$('fb')) return;
+    if (sec.dataset.fold) setOpen(sec, true, true);
+    $('fb-type').value = 'Report a problem with a link';
+    $('fb-link').value = l.url;
+    $('fb-msg').value = 'Problem with "' + l.title + '": ';
+    $('fb-ok').hidden = true;
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const msg = $('fb-msg');
+    setTimeout(() => { msg.focus({ preventScroll: true }); msg.setSelectionRange(msg.value.length, msg.value.length); }, 350);
   });
 
   // ---------- Feedback ----------
